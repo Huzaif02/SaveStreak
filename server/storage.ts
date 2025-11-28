@@ -1,4 +1,6 @@
 import {
+  type User,
+  type InsertUser,
   type Transaction,
   type InsertTransaction,
   type PiggyBank,
@@ -15,6 +17,7 @@ import {
   type InsertUpiId,
   type UserBalance,
   type InsertUserBalance,
+  users,
   transactions,
   piggyBank,
   piggyDeposits,
@@ -35,43 +38,49 @@ const PostgresSessionStore = connectPg(session);
 export interface IStorage {
   sessionStore: session.Store;
   
+  // Users
+  getUser(id: number): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  getAllUsers(): Promise<User[]>;
+
   // Transactions
-  getTransactions(): Promise<Transaction[]>;
+  getTransactions(userId: number): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
 
   // Piggy Bank
-  getPiggyBank(): Promise<PiggyBank | undefined>;
+  getPiggyBank(userId: number): Promise<PiggyBank | undefined>;
   createPiggyBank(data: InsertPiggyBank): Promise<PiggyBank>;
-  updatePiggyBankBalance(amount: string, rewards: string): Promise<void>;
+  updatePiggyBankBalance(userId: number, amount: string, rewards: string): Promise<void>;
 
   // Piggy Deposits
-  getPiggyDeposits(): Promise<PiggyDeposit[]>;
+  getPiggyDeposits(userId: number): Promise<PiggyDeposit[]>;
   createPiggyDeposit(deposit: InsertPiggyDeposit): Promise<PiggyDeposit>;
 
   // Achievements
-  getUserAchievements(): Promise<UserAchievement[]>;
-  hasAchievement(achievementType: string): Promise<boolean>;
+  getUserAchievements(userId: number): Promise<UserAchievement[]>;
+  hasAchievement(userId: number, achievementType: string): Promise<boolean>;
   createAchievement(achievement: InsertUserAchievement): Promise<UserAchievement>;
 
   // AI Analysis
-  getLatestAiAnalysis(): Promise<AiAnalysis | undefined>;
+  getLatestAiAnalysis(userId: number): Promise<AiAnalysis | undefined>;
   createAiAnalysis(analysis: InsertAiAnalysis): Promise<AiAnalysis>;
 
   // UPI Payments
-  getUpiPayments(): Promise<UpiPayment[]>;
+  getUpiPayments(userId: number): Promise<UpiPayment[]>;
   createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment>;
 
   // UPI IDs
-  getUserUpiIds(): Promise<UpiId[]>;
+  getUserUpiIds(userId: number): Promise<UpiId[]>;
   createUpiId(upiId: InsertUpiId): Promise<UpiId>;
   deleteUpiId(id: number): Promise<void>;
-  setDefaultUpiId(upiIdId: number): Promise<void>;
+  setDefaultUpiId(userId: number, upiIdId: number): Promise<void>;
   checkUpiIdExists(upiId: string): Promise<boolean>;
 
   // User Balance
-  getUserBalance(): Promise<UserBalance | undefined>;
+  getUserBalance(userId: number): Promise<UserBalance | undefined>;
   createUserBalance(data: InsertUserBalance): Promise<UserBalance>;
-  updateUserBalance(amount: string): Promise<void>;
+  updateUserBalance(userId: number, amount: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -84,10 +93,31 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
+  // Users
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return db.select().from(users);
+  }
+
   // Transactions
-  async getTransactions(): Promise<Transaction[]> {
+  async getTransactions(userId: number): Promise<Transaction[]> {
     return db.select()
       .from(transactions)
+      .where(eq(transactions.userId, userId))
       .orderBy(desc(transactions.createdAt));
   }
 
@@ -97,8 +127,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Piggy Bank
-  async getPiggyBank(): Promise<PiggyBank | undefined> {
-    const [pb] = await db.select().from(piggyBank).limit(1);
+  async getPiggyBank(userId: number): Promise<PiggyBank | undefined> {
+    const [pb] = await db.select().from(piggyBank).where(eq(piggyBank.userId, userId));
     return pb;
   }
 
@@ -107,20 +137,22 @@ export class DatabaseStorage implements IStorage {
     return pb;
   }
 
-  async updatePiggyBankBalance(amount: string, rewards: string): Promise<void> {
+  async updatePiggyBankBalance(userId: number, amount: string, rewards: string): Promise<void> {
     await db.update(piggyBank)
       .set({
         balance: sql`${piggyBank.balance}::numeric + ${amount}::numeric`,
         totalDeposited: sql`${piggyBank.totalDeposited}::numeric + ${amount}::numeric`,
         rewardsEarned: sql`${piggyBank.rewardsEarned}::numeric + ${rewards}::numeric`,
         lastDepositDate: new Date(),
-      });
+      })
+      .where(eq(piggyBank.userId, userId));
   }
 
   // Piggy Deposits
-  async getPiggyDeposits(): Promise<PiggyDeposit[]> {
+  async getPiggyDeposits(userId: number): Promise<PiggyDeposit[]> {
     return db.select()
       .from(piggyDeposits)
+      .where(eq(piggyDeposits.userId, userId))
       .orderBy(desc(piggyDeposits.createdAt));
   }
 
@@ -130,16 +162,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Achievements
-  async getUserAchievements(): Promise<UserAchievement[]> {
+  async getUserAchievements(userId: number): Promise<UserAchievement[]> {
     return db.select()
       .from(userAchievements)
+      .where(eq(userAchievements.userId, userId))
       .orderBy(desc(userAchievements.earnedAt));
   }
 
-  async hasAchievement(achievementType: string): Promise<boolean> {
+  async hasAchievement(userId: number, achievementType: string): Promise<boolean> {
     const [achievement] = await db.select()
       .from(userAchievements)
-      .where(eq(userAchievements.achievementType, achievementType));
+      .where(and(eq(userAchievements.userId, userId), eq(userAchievements.achievementType, achievementType)));
     return !!achievement;
   }
 
@@ -149,9 +182,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI Analysis
-  async getLatestAiAnalysis(): Promise<AiAnalysis | undefined> {
+  async getLatestAiAnalysis(userId: number): Promise<AiAnalysis | undefined> {
     const [analysis] = await db.select()
       .from(aiAnalysis)
+      .where(eq(aiAnalysis.userId, userId))
       .orderBy(desc(aiAnalysis.createdAt))
       .limit(1);
     return analysis;
@@ -163,8 +197,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // UPI Payments
-  async getUpiPayments(): Promise<UpiPayment[]> {
-    return await db.select().from(upiPayments).orderBy(desc(upiPayments.createdAt));
+  async getUpiPayments(userId: number): Promise<UpiPayment[]> {
+    return await db.select().from(upiPayments).where(eq(upiPayments.userId, userId)).orderBy(desc(upiPayments.createdAt));
   }
 
   async createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment> {
@@ -173,8 +207,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // UPI IDs
-  async getUserUpiIds(): Promise<UpiId[]> {
-    return db.select().from(upiIds).orderBy(desc(upiIds.createdAt));
+  async getUserUpiIds(userId: number): Promise<UpiId[]> {
+    return db.select().from(upiIds).where(eq(upiIds.userId, userId)).orderBy(desc(upiIds.createdAt));
   }
 
   async createUpiId(upiId: InsertUpiId): Promise<UpiId> {
@@ -186,8 +220,8 @@ export class DatabaseStorage implements IStorage {
     await db.delete(upiIds).where(eq(upiIds.id, id));
   }
 
-  async setDefaultUpiId(upiIdId: number): Promise<void> {
-    await db.update(upiIds).set({ isDefault: false });
+  async setDefaultUpiId(userId: number, upiIdId: number): Promise<void> {
+    await db.update(upiIds).set({ isDefault: false }).where(eq(upiIds.userId, userId));
     await db.update(upiIds).set({ isDefault: true }).where(eq(upiIds.id, upiIdId));
   }
 
@@ -197,8 +231,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // User Balance
-  async getUserBalance(): Promise<UserBalance | undefined> {
-    const [balance] = await db.select().from(userBalance).limit(1);
+  async getUserBalance(userId: number): Promise<UserBalance | undefined> {
+    const [balance] = await db.select().from(userBalance).where(eq(userBalance.userId, userId));
     return balance;
   }
 
@@ -207,9 +241,10 @@ export class DatabaseStorage implements IStorage {
     return balance;
   }
 
-  async updateUserBalance(amount: string): Promise<void> {
+  async updateUserBalance(userId: number, amount: string): Promise<void> {
     await db.update(userBalance)
-      .set({ balance: sql`${userBalance.balance}::numeric + ${amount}::numeric`, updatedAt: new Date() });
+      .set({ balance: sql`${userBalance.balance}::numeric + ${amount}::numeric`, updatedAt: new Date() })
+      .where(eq(userBalance.userId, userId));
   }
 }
 
