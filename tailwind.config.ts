@@ -81,9 +81,26 @@ export default {
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
+        success: {
+          DEFAULT: "hsl(var(--success) / <alpha-value>)",
+          foreground: "hsl(var(--success-foreground) / <alpha-value>)",
+        },
+        trust: {
+          DEFAULT: "hsl(var(--trust) / <alpha-value>)",
+          foreground: "hsl(var(--trust-foreground) / <alpha-value>)",
+        },
+        reward: {
+          DEFAULT: "hsl(var(--reward) / <alpha-value>)",
+          foreground: "hsl(var(--reward-foreground) / <alpha-value>)",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning) / <alpha-value>)",
+          foreground: "hsl(var(--warning-foreground) / <alpha-value>)",
+        },
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
+        heading: ["var(--font-heading)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
       },

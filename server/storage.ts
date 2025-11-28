@@ -1,38 +1,215 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
+import {
+  type User,
+  type InsertUser,
+  type Transaction,
+  type InsertTransaction,
+  type PiggyBank,
+  type InsertPiggyBank,
+  type PiggyDeposit,
+  type InsertPiggyDeposit,
+  type UserAchievement,
+  type InsertUserAchievement,
+  type AiAnalysis,
+  type InsertAiAnalysis,
+  users,
+  transactions,
+  piggyBank,
+  piggyDeposits,
+  userAchievements,
+  aiAnalysis,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, sql, and } from "drizzle-orm";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 
-// modify the interface with any CRUD methods
-// you might need
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
+  sessionStore: session.Store;
+  
+  // Users
+  getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserScore(userId: number, scoreChange: number): Promise<void>;
+  updateUserStreak(userId: number, streak: number): Promise<void>;
+  updateUserLastActivity(userId: number): Promise<void>;
+
+  // Transactions
+  getTransactions(userId: number): Promise<Transaction[]>;
+  createTransaction(transaction: InsertTransaction): Promise<Transaction>;
+
+  // Piggy Bank
+  getPiggyBank(userId: number): Promise<PiggyBank | undefined>;
+  createPiggyBank(data: InsertPiggyBank): Promise<PiggyBank>;
+  updatePiggyBankBalance(userId: number, amount: string, rewards: string): Promise<void>;
+
+  // Piggy Deposits
+  getPiggyDeposits(userId: number): Promise<PiggyDeposit[]>;
+  createPiggyDeposit(deposit: InsertPiggyDeposit): Promise<PiggyDeposit>;
+
+  // Achievements
+  getUserAchievements(userId: number): Promise<UserAchievement[]>;
+  hasAchievement(userId: number, achievementType: string): Promise<boolean>;
+  createAchievement(achievement: InsertUserAchievement): Promise<UserAchievement>;
+
+  // AI Analysis
+  getLatestAiAnalysis(userId: number): Promise<AiAnalysis | undefined>;
+  createAiAnalysis(analysis: InsertAiAnalysis): Promise<AiAnalysis>;
+
+  // Leaderboard
+  getLeaderboard(): Promise<{ id: number; username: string; score: number; streak: number; rank: number }[]>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+export class DatabaseStorage implements IStorage {
+  sessionStore: session.Store;
 
   constructor() {
-    this.users = new Map();
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true,
+    });
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  // Users
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
+  }
+
+  async updateUserScore(userId: number, scoreChange: number): Promise<void> {
+    await db.update(users)
+      .set({ score: sql`${users.score} + ${scoreChange}` })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserStreak(userId: number, streak: number): Promise<void> {
+    await db.update(users)
+      .set({ streak })
+      .where(eq(users.id, userId));
+  }
+
+  async updateUserLastActivity(userId: number): Promise<void> {
+    await db.update(users)
+      .set({ lastActivityDate: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  // Transactions
+  async getTransactions(userId: number): Promise<Transaction[]> {
+    return db.select()
+      .from(transactions)
+      .where(eq(transactions.userId, userId))
+      .orderBy(desc(transactions.createdAt));
+  }
+
+  async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
+    const [newTransaction] = await db.insert(transactions).values(transaction).returning();
+    return newTransaction;
+  }
+
+  // Piggy Bank
+  async getPiggyBank(userId: number): Promise<PiggyBank | undefined> {
+    const [pb] = await db.select().from(piggyBank).where(eq(piggyBank.userId, userId));
+    return pb;
+  }
+
+  async createPiggyBank(data: InsertPiggyBank): Promise<PiggyBank> {
+    const [pb] = await db.insert(piggyBank).values(data).returning();
+    return pb;
+  }
+
+  async updatePiggyBankBalance(userId: number, amount: string, rewards: string): Promise<void> {
+    await db.update(piggyBank)
+      .set({
+        balance: sql`${piggyBank.balance}::numeric + ${amount}::numeric`,
+        totalDeposited: sql`${piggyBank.totalDeposited}::numeric + ${amount}::numeric`,
+        rewardsEarned: sql`${piggyBank.rewardsEarned}::numeric + ${rewards}::numeric`,
+        lastDepositDate: new Date(),
+      })
+      .where(eq(piggyBank.userId, userId));
+  }
+
+  // Piggy Deposits
+  async getPiggyDeposits(userId: number): Promise<PiggyDeposit[]> {
+    return db.select()
+      .from(piggyDeposits)
+      .where(eq(piggyDeposits.userId, userId))
+      .orderBy(desc(piggyDeposits.createdAt));
+  }
+
+  async createPiggyDeposit(deposit: InsertPiggyDeposit): Promise<PiggyDeposit> {
+    const [newDeposit] = await db.insert(piggyDeposits).values(deposit).returning();
+    return newDeposit;
+  }
+
+  // Achievements
+  async getUserAchievements(userId: number): Promise<UserAchievement[]> {
+    return db.select()
+      .from(userAchievements)
+      .where(eq(userAchievements.userId, userId))
+      .orderBy(desc(userAchievements.earnedAt));
+  }
+
+  async hasAchievement(userId: number, achievementType: string): Promise<boolean> {
+    const [achievement] = await db.select()
+      .from(userAchievements)
+      .where(and(
+        eq(userAchievements.userId, userId),
+        eq(userAchievements.achievementType, achievementType)
+      ));
+    return !!achievement;
+  }
+
+  async createAchievement(achievement: InsertUserAchievement): Promise<UserAchievement> {
+    const [newAchievement] = await db.insert(userAchievements).values(achievement).returning();
+    return newAchievement;
+  }
+
+  // AI Analysis
+  async getLatestAiAnalysis(userId: number): Promise<AiAnalysis | undefined> {
+    const [analysis] = await db.select()
+      .from(aiAnalysis)
+      .where(eq(aiAnalysis.userId, userId))
+      .orderBy(desc(aiAnalysis.createdAt))
+      .limit(1);
+    return analysis;
+  }
+
+  async createAiAnalysis(analysis: InsertAiAnalysis): Promise<AiAnalysis> {
+    const [newAnalysis] = await db.insert(aiAnalysis).values(analysis).returning();
+    return newAnalysis;
+  }
+
+  // Leaderboard
+  async getLeaderboard(): Promise<{ id: number; username: string; score: number; streak: number; rank: number }[]> {
+    const result = await db.select({
+      id: users.id,
+      username: users.username,
+      score: users.score,
+      streak: users.streak,
+    })
+      .from(users)
+      .orderBy(desc(users.score))
+      .limit(100);
+
+    return result.map((user, index) => ({
+      ...user,
+      rank: index + 1,
+    }));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

@@ -1,12 +1,16 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, decimal, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Users table with authentication and scoring
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  score: integer("score").default(0).notNull(),
+  streak: integer("streak").default(0).notNull(),
+  lastActivityDate: timestamp("last_activity_date"),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -16,3 +20,118 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Expense categories enum
+export const expenseCategories = [
+  "food",
+  "transport",
+  "entertainment",
+  "shopping",
+  "bills",
+  "health",
+  "education",
+  "savings",
+  "other"
+] as const;
+
+export type ExpenseCategory = typeof expenseCategories[number];
+
+// Transactions table for tracking expenses
+export const transactions = pgTable("transactions", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  category: text("category").notNull(),
+  note: text("note").notNull(),
+  type: text("type").notNull(), // 'expense' or 'income'
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertTransactionSchema = createInsertSchema(transactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+export type Transaction = typeof transactions.$inferSelect;
+
+// Piggy bank for savings tracking
+export const piggyBank = pgTable("piggy_bank", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id).unique(),
+  balance: decimal("balance", { precision: 10, scale: 2 }).default("0").notNull(),
+  totalDeposited: decimal("total_deposited", { precision: 10, scale: 2 }).default("0").notNull(),
+  rewardsEarned: decimal("rewards_earned", { precision: 10, scale: 2 }).default("0").notNull(),
+  lastDepositDate: timestamp("last_deposit_date"),
+});
+
+export const insertPiggyBankSchema = createInsertSchema(piggyBank).omit({
+  id: true,
+});
+
+export type InsertPiggyBank = z.infer<typeof insertPiggyBankSchema>;
+export type PiggyBank = typeof piggyBank.$inferSelect;
+
+// Piggy bank deposits history
+export const piggyDeposits = pgTable("piggy_deposits", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertPiggyDepositSchema = createInsertSchema(piggyDeposits).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPiggyDeposit = z.infer<typeof insertPiggyDepositSchema>;
+export type PiggyDeposit = typeof piggyDeposits.$inferSelect;
+
+// Achievement definitions
+export const achievementTypes = [
+  "first_save",
+  "streak_3",
+  "streak_7",
+  "streak_30",
+  "saved_100",
+  "saved_500",
+  "saved_1000",
+  "budget_master",
+  "consistent_saver"
+] as const;
+
+export type AchievementType = typeof achievementTypes[number];
+
+// User achievements
+export const userAchievements = pgTable("user_achievements", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  achievementType: text("achievement_type").notNull(),
+  earnedAt: timestamp("earned_at").defaultNow().notNull(),
+});
+
+export const insertUserAchievementSchema = createInsertSchema(userAchievements).omit({
+  id: true,
+  earnedAt: true,
+});
+
+export type InsertUserAchievement = z.infer<typeof insertUserAchievementSchema>;
+export type UserAchievement = typeof userAchievements.$inferSelect;
+
+// AI Analysis cache
+export const aiAnalysis = pgTable("ai_analysis", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  analysis: text("analysis").notNull(),
+  recommendations: text("recommendations").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertAiAnalysisSchema = createInsertSchema(aiAnalysis).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertAiAnalysis = z.infer<typeof insertAiAnalysisSchema>;
+export type AiAnalysis = typeof aiAnalysis.$inferSelect;
