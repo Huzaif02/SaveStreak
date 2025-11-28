@@ -201,10 +201,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Leaderboard
-  async getLeaderboard(): Promise<{ id: number; username: string; score: number; streak: number; rank: number }[]> {
+  async getLeaderboard(): Promise<{ id: number; name: string; score: number; streak: number; rank: number }[]> {
     const result = await db.select({
       id: users.id,
-      username: users.username,
+      name: users.name,
       score: users.score,
       streak: users.streak,
     })
