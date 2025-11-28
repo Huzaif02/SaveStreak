@@ -2,7 +2,7 @@ import { Express } from "express";
 import { storage } from "./storage";
 import { insertUpiIdSchema, insertUserBalanceSchema } from "@shared/schema";
 
-export function setupRoutes(app: Express) {
+export function registerRoutes(app: Express) {
   // UPI IDs routes
   app.get("/api/upi-ids", async (req, res, next) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
