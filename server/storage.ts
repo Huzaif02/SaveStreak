@@ -13,6 +13,10 @@ import {
   type InsertAiAnalysis,
   type UpiPayment,
   type InsertUpiPayment,
+  type UpiId,
+  type InsertUpiId,
+  type UserBalance,
+  type InsertUserBalance,
   users,
   transactions,
   piggyBank,
@@ -20,6 +24,8 @@ import {
   userAchievements,
   aiAnalysis,
   upiPayments,
+  upiIds,
+  userBalance,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and } from "drizzle-orm";
@@ -68,6 +74,18 @@ export interface IStorage {
   // UPI Payments
   getUpiPayments(userId: number): Promise<UpiPayment[]>;
   createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment>;
+
+  // UPI IDs
+  getUserUpiIds(userId: number): Promise<UpiId[]>;
+  createUpiId(upiId: InsertUpiId): Promise<UpiId>;
+  deleteUpiId(id: number): Promise<void>;
+  setDefaultUpiId(userId: number, upiIdId: number): Promise<void>;
+  checkUpiIdExists(upiId: string): Promise<boolean>;
+
+  // User Balance
+  getUserBalance(userId: number): Promise<UserBalance | undefined>;
+  createUserBalance(data: InsertUserBalance): Promise<UserBalance>;
+  updateUserBalance(userId: number, amount: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -226,6 +244,47 @@ export class DatabaseStorage implements IStorage {
   async createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment> {
     const [upiPayment] = await db.insert(upiPayments).values(payment).returning();
     return upiPayment;
+  }
+
+  // UPI IDs
+  async getUserUpiIds(userId: number): Promise<UpiId[]> {
+    return db.select().from(upiIds).where(eq(upiIds.userId, userId)).orderBy(desc(upiIds.createdAt));
+  }
+
+  async createUpiId(upiId: InsertUpiId): Promise<UpiId> {
+    const [newUpiId] = await db.insert(upiIds).values(upiId).returning();
+    return newUpiId;
+  }
+
+  async deleteUpiId(id: number): Promise<void> {
+    await db.delete(upiIds).where(eq(upiIds.id, id));
+  }
+
+  async setDefaultUpiId(userId: number, upiIdId: number): Promise<void> {
+    await db.update(upiIds).set({ isDefault: false }).where(eq(upiIds.userId, userId));
+    await db.update(upiIds).set({ isDefault: true }).where(eq(upiIds.id, upiIdId));
+  }
+
+  async checkUpiIdExists(upiId: string): Promise<boolean> {
+    const [result] = await db.select().from(upiIds).where(eq(upiIds.upiId, upiId));
+    return !!result;
+  }
+
+  // User Balance
+  async getUserBalance(userId: number): Promise<UserBalance | undefined> {
+    const [balance] = await db.select().from(userBalance).where(eq(userBalance.userId, userId));
+    return balance;
+  }
+
+  async createUserBalance(data: InsertUserBalance): Promise<UserBalance> {
+    const [balance] = await db.insert(userBalance).values(data).returning();
+    return balance;
+  }
+
+  async updateUserBalance(userId: number, amount: string): Promise<void> {
+    await db.update(userBalance)
+      .set({ balance: sql`${userBalance.balance}::numeric + ${amount}::numeric`, updatedAt: new Date() })
+      .where(eq(userBalance.userId, userId));
   }
 }
 

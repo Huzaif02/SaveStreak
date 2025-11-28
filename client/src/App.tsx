@@ -18,6 +18,7 @@ import PiggyBankPage from "@/pages/piggy-bank-page";
 import LeaderboardPage from "@/pages/leaderboard-page";
 import AchievementsPage from "@/pages/achievements-page";
 import InsightsPage from "@/pages/insights-page";
+import AccountPage from "@/pages/account-page";
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   const style = {
@@ -80,6 +81,11 @@ function Router() {
       <ProtectedRoute path="/insights" component={() => (
         <AppLayout>
           <InsightsPage />
+        </AppLayout>
+      )} />
+      <ProtectedRoute path="/account" component={() => (
+        <AppLayout>
+          <AccountPage />
         </AppLayout>
       )} />
       <Route component={NotFound} />

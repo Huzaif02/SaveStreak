@@ -119,6 +119,12 @@ export function setupAuth(app: Express) {
         rewardsEarned: "0",
       });
 
+      // Create user balance with 10000 initial balance
+      await storage.createUserBalance({
+        userId: user.id,
+        balance: "10000",
+      });
+
       req.login(user, (err) => {
         if (err) return next(err);
         res.status(201).json(user);
