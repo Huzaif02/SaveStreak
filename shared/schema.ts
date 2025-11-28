@@ -3,26 +3,6 @@ import { pgTable, text, varchar, integer, decimal, timestamp, boolean } from "dr
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Users table with authentication and scoring
-export const users = pgTable("users", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  name: text("name").notNull(),
-  phone: text("phone").notNull().unique(),
-  password: text("password").notNull(),
-  score: integer("score").default(0).notNull(),
-  streak: integer("streak").default(0).notNull(),
-  lastActivityDate: timestamp("last_activity_date"),
-});
-
-export const insertUserSchema = createInsertSchema(users).pick({
-  name: true,
-  phone: true,
-  password: true,
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
-
 // Expense categories enum
 export const expenseCategories = [
   "food",
@@ -41,7 +21,6 @@ export type ExpenseCategory = typeof expenseCategories[number];
 // Transactions table for tracking expenses
 export const transactions = pgTable("transactions", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   category: text("category").notNull(),
   note: text("note").notNull(),
@@ -60,7 +39,6 @@ export type Transaction = typeof transactions.$inferSelect;
 // Piggy bank for savings tracking
 export const piggyBank = pgTable("piggy_bank", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id).unique(),
   balance: decimal("balance", { precision: 10, scale: 2 }).default("0").notNull(),
   totalDeposited: decimal("total_deposited", { precision: 10, scale: 2 }).default("0").notNull(),
   rewardsEarned: decimal("rewards_earned", { precision: 10, scale: 2 }).default("0").notNull(),
@@ -77,7 +55,6 @@ export type PiggyBank = typeof piggyBank.$inferSelect;
 // Piggy bank deposits history
 export const piggyDeposits = pgTable("piggy_deposits", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -108,7 +85,6 @@ export type AchievementType = typeof achievementTypes[number];
 // User achievements
 export const userAchievements = pgTable("user_achievements", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   achievementType: text("achievement_type").notNull(),
   earnedAt: timestamp("earned_at").defaultNow().notNull(),
 });
@@ -124,7 +100,6 @@ export type UserAchievement = typeof userAchievements.$inferSelect;
 // AI Analysis cache
 export const aiAnalysis = pgTable("ai_analysis", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   analysis: text("analysis").notNull(),
   recommendations: text("recommendations").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -141,7 +116,6 @@ export type AiAnalysis = typeof aiAnalysis.$inferSelect;
 // UPI Payments
 export const upiPayments = pgTable("upi_payments", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   receiverUpi: text("receiver_upi").notNull(),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   note: text("note").notNull(),
@@ -159,7 +133,6 @@ export type UpiPayment = typeof upiPayments.$inferSelect;
 // UPI IDs table - Store user's registered UPI IDs
 export const upiIds = pgTable("upi_ids", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
   upiId: text("upi_id").notNull().unique(),
   isDefault: boolean("is_default").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -176,7 +149,6 @@ export type UpiId = typeof upiIds.$inferSelect;
 // User Balance table - Store user's account balance for transactions
 export const userBalance = pgTable("user_balance", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id).unique(),
   balance: decimal("balance", { precision: 10, scale: 2 }).default("10000").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
