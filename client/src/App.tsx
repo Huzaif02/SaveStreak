@@ -13,6 +13,7 @@ import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import DashboardPage from "@/pages/dashboard-page";
 import TransactionsPage from "@/pages/transactions-page";
+import PaymentPage from "@/pages/payment-page";
 import PiggyBankPage from "@/pages/piggy-bank-page";
 import LeaderboardPage from "@/pages/leaderboard-page";
 import AchievementsPage from "@/pages/achievements-page";
@@ -54,6 +55,11 @@ function Router() {
       <ProtectedRoute path="/transactions" component={() => (
         <AppLayout>
           <TransactionsPage />
+        </AppLayout>
+      )} />
+      <ProtectedRoute path="/payment" component={() => (
+        <AppLayout>
+          <PaymentPage />
         </AppLayout>
       )} />
       <ProtectedRoute path="/piggy-bank" component={() => (

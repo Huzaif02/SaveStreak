@@ -94,6 +94,47 @@ export async function registerRoutes(
     }
   });
 
+  // ========== UPI PAYMENTS ==========
+  app.get("/api/upi-payments", requireAuth, async (req, res, next) => {
+    try {
+      const payments = await storage.getUpiPayments(req.user!.id);
+      res.json(payments);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/upi-payment", requireAuth, async (req, res, next) => {
+    try {
+      const { receiverUpi, amount, note } = req.body;
+
+      if (!receiverUpi || !amount || !note) {
+        return res.status(400).send("Receiver UPI, amount, and note are required");
+      }
+
+      const payment = await storage.createUpiPayment({
+        userId: req.user!.id,
+        receiverUpi,
+        amount,
+        note,
+      });
+
+      // Award points for payment
+      const pointsEarned = Math.floor(parseFloat(amount) * 0.5);
+      await storage.updateUserScore(req.user!.id, Math.max(pointsEarned, 5));
+
+      // Update streak
+      await updateStreak(req.user!.id);
+
+      // Check achievements
+      await checkAndAwardAchievements(req.user!.id);
+
+      res.status(201).json(payment);
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.post("/api/transactions", requireAuth, async (req, res, next) => {
     try {
       const { amount, category, note, type } = req.body;

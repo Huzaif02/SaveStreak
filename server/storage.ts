@@ -11,12 +11,15 @@ import {
   type InsertUserAchievement,
   type AiAnalysis,
   type InsertAiAnalysis,
+  type UpiPayment,
+  type InsertUpiPayment,
   users,
   transactions,
   piggyBank,
   piggyDeposits,
   userAchievements,
   aiAnalysis,
+  upiPayments,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, sql, and } from "drizzle-orm";
@@ -61,6 +64,10 @@ export interface IStorage {
 
   // Leaderboard
   getLeaderboard(): Promise<{ id: number; username: string; score: number; streak: number; rank: number }[]>;
+
+  // UPI Payments
+  getUpiPayments(userId: number): Promise<UpiPayment[]>;
+  createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -209,6 +216,16 @@ export class DatabaseStorage implements IStorage {
       ...user,
       rank: index + 1,
     }));
+  }
+
+  // UPI Payments
+  async getUpiPayments(userId: number): Promise<UpiPayment[]> {
+    return await db.select().from(upiPayments).where(eq(upiPayments.userId, userId)).orderBy(desc(upiPayments.createdAt));
+  }
+
+  async createUpiPayment(payment: InsertUpiPayment): Promise<UpiPayment> {
+    const [upiPayment] = await db.insert(upiPayments).values(payment).returning();
+    return upiPayment;
   }
 }
 

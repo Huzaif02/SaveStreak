@@ -23,6 +23,7 @@ import {
   Brain,
   LogOut,
   Flame,
+  Smartphone,
 } from "lucide-react";
 
 const menuItems = [
@@ -35,6 +36,11 @@ const menuItems = [
     title: "Transactions",
     url: "/transactions",
     icon: Receipt,
+  },
+  {
+    title: "Send Payment",
+    url: "/payment",
+    icon: Smartphone,
   },
   {
     title: "Piggy Bank",

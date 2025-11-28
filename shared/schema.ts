@@ -135,3 +135,21 @@ export const insertAiAnalysisSchema = createInsertSchema(aiAnalysis).omit({
 
 export type InsertAiAnalysis = z.infer<typeof insertAiAnalysisSchema>;
 export type AiAnalysis = typeof aiAnalysis.$inferSelect;
+
+// UPI Payments
+export const upiPayments = pgTable("upi_payments", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  receiverUpi: text("receiver_upi").notNull(),
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  note: text("note").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertUpiPaymentSchema = createInsertSchema(upiPayments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUpiPayment = z.infer<typeof insertUpiPaymentSchema>;
+export type UpiPayment = typeof upiPayments.$inferSelect;

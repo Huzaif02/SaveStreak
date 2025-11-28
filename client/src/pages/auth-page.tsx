@@ -245,7 +245,7 @@ export default function AuthPage() {
               <p className="text-sm text-muted-foreground">Active Savers</p>
             </div>
             <div>
-              <p className="text-3xl font-heading font-bold text-trust">$2M+</p>
+              <p className="text-3xl font-heading font-bold text-trust">₹2Cr+</p>
               <p className="text-sm text-muted-foreground">Total Saved</p>
             </div>
             <div>
