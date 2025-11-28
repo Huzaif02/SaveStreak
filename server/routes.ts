@@ -1,6 +1,6 @@
 import { Express } from "express";
 import { storage } from "./storage";
-import { insertUpiIdSchema, insertUserBalanceSchema } from "@shared/schema";
+import { insertUserBalanceSchema } from "@shared/schema";
 
 export function registerRoutes(httpServer: any, app: Express) {
   // UPI IDs routes

@@ -135,40 +135,40 @@ export const insertAiAnalysisSchema = createInsertSchema(aiAnalysis).omit({
 export type InsertAiAnalysis = z.infer<typeof insertAiAnalysisSchema>;
 export type AiAnalysis = typeof aiAnalysis.$inferSelect;
 
-// UPI Payments
-export const upiPayments = pgTable("upi_payments", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  receiverUpi: text("receiver_upi").notNull(),
-  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
-  note: text("note").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+// UPI Payments (temporarily disabled for migration)
+// export const upiPayments = pgTable("upi_payments", {
+//   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+//   userId: integer("user_id").notNull().references(() => users.id),
+//   receiverUpi: text("receiver_upi").notNull(),
+//   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+//   note: text("note").notNull(),
+//   createdAt: timestamp("created_at").defaultNow().notNull(),
+// });
 
-export const insertUpiPaymentSchema = createInsertSchema(upiPayments).omit({
-  id: true,
-  createdAt: true,
-});
+// export const insertUpiPaymentSchema = createInsertSchema(upiPayments).omit({
+//   id: true,
+//   createdAt: true,
+// });
 
-export type InsertUpiPayment = z.infer<typeof insertUpiPaymentSchema>;
-export type UpiPayment = typeof upiPayments.$inferSelect;
+// export type InsertUpiPayment = z.infer<typeof insertUpiPaymentSchema>;
+// export type UpiPayment = typeof upiPayments.$inferSelect;
 
-// UPI IDs table - Store user's registered UPI IDs
-export const upiIds = pgTable("upi_ids", {
-  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  userId: integer("user_id").notNull().references(() => users.id),
-  upiId: text("upi_id").notNull().unique(),
-  isDefault: boolean("is_default").default(false).notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+// UPI IDs table - Store user's registered UPI IDs (temporarily disabled for migration)
+// export const upiIds = pgTable("upi_ids", {
+//   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+//   userId: integer("user_id").notNull().references(() => users.id),
+//   upiId: text("upi_id").notNull().unique(),
+//   isDefault: boolean("is_default").default(false).notNull(),
+//   createdAt: timestamp("created_at").defaultNow().notNull(),
+// });
 
-export const insertUpiIdSchema = createInsertSchema(upiIds).omit({
-  id: true,
-  createdAt: true,
-});
+// export const insertUpiIdSchema = createInsertSchema(upiIds).omit({
+//   id: true,
+//   createdAt: true,
+// });
 
-export type InsertUpiId = z.infer<typeof insertUpiIdSchema>;
-export type UpiId = typeof upiIds.$inferSelect;
+// export type InsertUpiId = z.infer<typeof insertUpiIdSchema>;
+// export type UpiId = typeof upiIds.$inferSelect;
 
 // User Balance table - Store user's account balance for transactions
 export const userBalance = pgTable("user_balance", {
