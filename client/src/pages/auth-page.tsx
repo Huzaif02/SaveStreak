@@ -11,23 +11,44 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, PiggyBank, TrendingUp, Trophy, Sparkles, Shield, Target } from "lucide-react";
 
-const authSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
+const loginSchema = z.object({
+  phone: z.string().regex(/^[0-9]{10}$/, "Phone must be 10 digits"),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
-type AuthFormData = z.infer<typeof authSchema>;
+const registerSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  phone: z.string().regex(/^[0-9]{10}$/, "Phone must be 10 digits"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(6, "Password must be at least 6 characters"),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+type LoginFormData = z.infer<typeof loginSchema>;
+type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function AuthPage() {
   const [, navigate] = useLocation();
   const { user, loginMutation, registerMutation } = useAuth();
   const [activeTab, setActiveTab] = useState<"login" | "register">("login");
 
-  const form = useForm<AuthFormData>({
-    resolver: zodResolver(authSchema),
+  const loginForm = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: "",
+      phone: "",
       password: "",
+    },
+  });
+
+  const registerForm = useForm<RegisterFormData>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
     },
   });
 
@@ -36,12 +57,20 @@ export default function AuthPage() {
     return null;
   }
 
-  const onSubmit = (data: AuthFormData) => {
-    if (activeTab === "login") {
-      loginMutation.mutate(data);
-    } else {
-      registerMutation.mutate(data);
-    }
+  const onLoginSubmit = (data: LoginFormData) => {
+    loginMutation.mutate({
+      phone: data.phone,
+      password: data.password,
+    });
+  };
+
+  const onRegisterSubmit = (data: RegisterFormData) => {
+    registerMutation.mutate({
+      name: data.name,
+      phone: data.phone,
+      password: data.password,
+      confirmPassword: data.confirmPassword,
+    });
   };
 
   const isLoading = loginMutation.isPending || registerMutation.isPending;
@@ -103,70 +132,72 @@ export default function AuthPage() {
                   <TabsTrigger value="register" data-testid="tab-register">Sign Up</TabsTrigger>
                 </TabsList>
 
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter your username"
-                              data-testid="input-username"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                <TabsContent value="login" className="mt-0">
+                  <Form {...loginForm}>
+                    <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+                      <FormField
+                        control={loginForm.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Phone Number</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="10-digit phone number"
+                                maxLength={10}
+                                data-testid="input-login-phone"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="password"
-                              placeholder="Enter your password"
-                              data-testid="input-password"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                      <FormField
+                        control={loginForm.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Password</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="password"
+                                placeholder="Enter your password"
+                                data-testid="input-login-password"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
 
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={isLoading}
-                      data-testid="button-submit"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          {activeTab === "login" ? "Signing in..." : "Creating account..."}
-                        </>
-                      ) : (
-                        <>
-                          {activeTab === "login" ? "Sign In" : "Create Account"}
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                </Form>
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={loginMutation.isPending}
+                        data-testid="button-login-submit"
+                      >
+                        {loginMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Signing in...
+                          </>
+                        ) : (
+                          "Sign In"
+                        )}
+                      </Button>
+                    </form>
+                  </Form>
 
-                <TabsContent value="login" className="mt-4">
-                  <p className="text-center text-sm text-muted-foreground">
+                  <p className="text-center text-sm text-muted-foreground mt-4">
                     Don't have an account?{" "}
                     <button
-                      onClick={() => setActiveTab("register")}
+                      onClick={() => {
+                        setActiveTab("register");
+                        registerForm.reset();
+                      }}
                       className="text-primary hover:underline font-medium"
                       data-testid="link-to-register"
                     >
@@ -175,11 +206,109 @@ export default function AuthPage() {
                   </p>
                 </TabsContent>
 
-                <TabsContent value="register" className="mt-4">
-                  <p className="text-center text-sm text-muted-foreground">
+                <TabsContent value="register" className="mt-0">
+                  <Form {...registerForm}>
+                    <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                      <FormField
+                        control={registerForm.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Full Name</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Enter your full name"
+                                data-testid="input-register-name"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={registerForm.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Phone Number</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="10-digit phone number"
+                                maxLength={10}
+                                data-testid="input-register-phone"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={registerForm.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Password</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="password"
+                                placeholder="Minimum 6 characters"
+                                data-testid="input-register-password"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={registerForm.control}
+                        name="confirmPassword"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Confirm Password</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="password"
+                                placeholder="Re-enter your password"
+                                data-testid="input-register-confirm-password"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <Button
+                        type="submit"
+                        className="w-full"
+                        disabled={registerMutation.isPending}
+                        data-testid="button-register-submit"
+                      >
+                        {registerMutation.isPending ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Creating account...
+                          </>
+                        ) : (
+                          "Create Account"
+                        )}
+                      </Button>
+                    </form>
+                  </Form>
+
+                  <p className="text-center text-sm text-muted-foreground mt-4">
                     Already have an account?{" "}
                     <button
-                      onClick={() => setActiveTab("login")}
+                      onClick={() => {
+                        setActiveTab("login");
+                        loginForm.reset();
+                      }}
                       className="text-primary hover:underline font-medium"
                       data-testid="link-to-login"
                     >

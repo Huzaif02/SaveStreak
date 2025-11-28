@@ -47,7 +47,7 @@ export default function DashboardPage() {
     .reduce((sum, t) => sum + parseFloat(t.amount), 0) || 0;
   const netSavings = totalIncome - totalExpenses;
 
-  const userRank = leaderboard?.find((l) => l.username === user?.username)?.rank || 0;
+  const userRank = leaderboard?.find((l) => l.name === user?.name)?.rank || 0;
   const savingsGoal = 1000;
   const savingsProgress = piggyBank ? (parseFloat(piggyBank.balance) / savingsGoal) * 100 : 0;
 
@@ -71,7 +71,7 @@ export default function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-heading font-bold text-foreground">
-          Welcome back, {user?.username}!
+          Welcome back, {user?.name}!
         </h1>
         <p className="text-muted-foreground">Here's your financial overview for today.</p>
       </div>

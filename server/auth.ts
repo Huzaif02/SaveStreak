@@ -54,9 +54,9 @@ export function setupAuth(app: Express) {
   passport.use(
     new LocalStrategy(async (username, password, done) => {
       try {
-        const user = await storage.getUserByUsername(username);
+        const user = await storage.getUserByPhone(username);
         if (!user || !(await comparePasswords(password, user.password))) {
-          return done(null, false, { message: "Invalid username or password" });
+          return done(null, false, { message: "Invalid phone or password" });
         }
         return done(null, user);
       } catch (error) {
@@ -77,27 +77,37 @@ export function setupAuth(app: Express) {
 
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { username, password } = req.body;
+      const { name, phone, password, confirmPassword } = req.body;
 
-      if (!username || !password) {
-        return res.status(400).send("Username and password are required");
+      if (!name || !phone || !password || !confirmPassword) {
+        return res.status(400).send("Name, phone, password, and confirm password are required");
       }
 
-      if (username.length < 3) {
-        return res.status(400).send("Username must be at least 3 characters");
+      if (name.length < 2) {
+        return res.status(400).send("Name must be at least 2 characters");
+      }
+
+      const phoneRegex = /^[0-9]{10}$/;
+      if (!phoneRegex.test(phone)) {
+        return res.status(400).send("Phone number must be exactly 10 digits");
       }
 
       if (password.length < 6) {
         return res.status(400).send("Password must be at least 6 characters");
       }
 
-      const existingUser = await storage.getUserByUsername(username);
+      if (password !== confirmPassword) {
+        return res.status(400).send("Passwords do not match");
+      }
+
+      const existingUser = await storage.getUserByPhone(phone);
       if (existingUser) {
-        return res.status(400).send("Username already exists");
+        return res.status(400).send("Phone number already registered");
       }
 
       const user = await storage.createUser({
-        username,
+        name,
+        phone,
         password: await hashPassword(password),
       });
 

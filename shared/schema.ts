@@ -6,7 +6,8 @@ import { z } from "zod";
 // Users table with authentication and scoring
 export const users = pgTable("users", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-  username: text("username").notNull().unique(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull().unique(),
   password: text("password").notNull(),
   score: integer("score").default(0).notNull(),
   streak: integer("streak").default(0).notNull(),
@@ -14,7 +15,8 @@ export const users = pgTable("users", {
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
+  name: true,
+  phone: true,
   password: true,
 });
 

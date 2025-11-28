@@ -16,7 +16,7 @@ import {
 
 type LeaderboardEntry = {
   id: number;
-  username: string;
+  name: string;
   score: number;
   streak: number;
   rank: number;
@@ -29,7 +29,7 @@ export default function LeaderboardPage() {
     queryKey: ["/api/leaderboard"],
   });
 
-  const userEntry = leaderboard?.find((entry) => entry.username === user?.username);
+  const userEntry = leaderboard?.find((entry) => entry.name === user?.name);
   const topThree = leaderboard?.slice(0, 3) || [];
   const rest = leaderboard?.slice(3) || [];
 
@@ -77,7 +77,7 @@ export default function LeaderboardPage() {
               </div>
               <div className="flex-1">
                 <p className="text-sm text-muted-foreground">Your Current Position</p>
-                <p className="text-lg font-heading font-bold text-foreground">{user?.username}</p>
+                <p className="text-lg font-heading font-bold text-foreground">{user?.name}</p>
               </div>
               <div className="text-right">
                 <p className="text-2xl font-heading font-bold text-primary tabular-nums">
@@ -120,11 +120,11 @@ export default function LeaderboardPage() {
                   </div>
                   <Avatar className="w-16 h-16 mx-auto mb-3 ring-4 ring-offset-2 ring-offset-background ring-muted">
                     <AvatarFallback className="bg-primary text-primary-foreground text-xl font-bold">
-                      {actualEntry.username.slice(0, 2).toUpperCase()}
+                      {actualEntry.name.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
                   <p className="font-heading font-bold text-lg text-foreground mb-1">
-                    {actualEntry.username}
+                    {actualEntry.name}
                   </p>
                   <p className="text-3xl font-heading font-bold text-primary tabular-nums mb-2">
                     {actualEntry.score.toLocaleString()}
@@ -181,7 +181,7 @@ export default function LeaderboardPage() {
               </div>
 
               {leaderboard?.map((entry) => {
-                const isCurrentUser = entry.username === user?.username;
+                const isCurrentUser = entry.name === user?.name;
                 return (
                   <div
                     key={entry.id}
@@ -204,12 +204,12 @@ export default function LeaderboardPage() {
                     <div className="col-span-5 flex items-center gap-3">
                       <Avatar className="w-10 h-10">
                         <AvatarFallback className={`${isCurrentUser ? "bg-primary text-primary-foreground" : "bg-muted"} font-semibold`}>
-                          {entry.username.slice(0, 2).toUpperCase()}
+                          {entry.name.slice(0, 2).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div>
                         <p className={`font-semibold ${isCurrentUser ? "text-primary" : "text-foreground"}`}>
-                          {entry.username}
+                          {entry.name}
                           {isCurrentUser && (
                             <Badge variant="outline" className="ml-2 text-xs">You</Badge>
                           )}

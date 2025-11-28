@@ -130,11 +130,11 @@ export function AppSidebar() {
             <div className="flex items-center gap-3 p-3 rounded-lg bg-sidebar-accent/50">
               <Avatar className="w-10 h-10">
                 <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-                  {user.username.slice(0, 2).toUpperCase()}
+                  {user.name.slice(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sidebar-foreground truncate">{user.username}</p>
+                <p className="font-medium text-sidebar-foreground truncate">{user.name}</p>
                 <p className="text-sm text-muted-foreground tabular-nums">
                   {user.score.toLocaleString()} pts
                 </p>
